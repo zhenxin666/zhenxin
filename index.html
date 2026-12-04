@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>真心</title>
+<style>
+  :root{
+    --panel:rgba(22,26,33,.92); --line:rgba(255,255,255,.08);
+    --ink:#f2f5f9; --accent:#19c08f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--ink);overflow:hidden;
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 80% 0%,#1b2735 0%,#0b0f14 60%) fixed;
+    -webkit-font-smoothing:antialiased;touch-action:manipulation;
+  }
+  [hidden]{display:none!important}
+
+  /* 屏幕中间的状态栏 */
+  .bar-wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10}
+  .bar{
+    width:196px;height:56px;border:0;border-radius:28px;
+    color:#fff;font:600 16px/1 inherit;letter-spacing:.06em;
+    background:linear-gradient(160deg,#19c08f,#0d8f68);
+    box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28);
+    -webkit-tap-highlight-color:transparent;
+    will-change:transform;
+  }
+  .bar.jelly{animation:jelly .5s cubic-bezier(.2,.8,.3,1)}
+  @keyframes jelly{
+    0%{transform:scale(1,1)}
+    22%{transform:scale(1.14,.88)}
+    40%{transform:scale(.9,1.1)}
+    58%{transform:scale(1.06,.95)}
+    76%{transform:scale(.98,1.02)}
+    100%{transform:scale(1,1)}
+  }
+
+  /* 面板 */
+  .panel{
+    position:fixed;z-index:11;width:max-content;min-width:132px;padding:12px 18px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:center;
+    animation:pop .16s ease-out;transform-origin:50% 100%;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+
+  .entry{
+    display:block;width:100%;padding:0;border:0;background:none;
+    color:var(--ink);font:600 15px/1.4 inherit;letter-spacing:.04em;cursor:pointer;
+    transition:opacity .15s;
+  }
+  .entry:disabled{opacity:.45}
+  .entry.ok{color:var(--accent)}
+
+  .spinner{
+    display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-2px;
+    border-radius:50%;border:2px solid rgba(255,255,255,.22);border-top-color:var(--accent);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .code{
+    margin-top:8px;font:600 13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--accent);word-break:break-all;animation:fadeIn .3s ease-out;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 居中结果 */
+  .result{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px}
+  .result__mask{position:absolute;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .result__card{
+    position:relative;width:min(380px,100%);padding:28px 24px 22px;border-radius:26px;
+    background:var(--panel);border:1px solid var(--line);text-align:center;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:pop .2s ease-out;
+  }
+  .result__status{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:19px;font-weight:600;color:var(--ink);
+  }
+  .result__status.ok{color:var(--accent);font-size:22px}
+  .result__status.ok::before{content:'✓';font-size:22px}
+  .result__row{display:flex;align-items:center;gap:10px;margin-top:18px}
+  .result__code{
+    flex:1;min-width:0;text-align:center;
+    font:700 24px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--accent);word-break:break-all;animation:fadeIn .3s ease-out;
+  }
+  .result__copy{
+    flex:none;height:34px;padding:0 14px;border:0;border-radius:17px;
+    background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;
+    transition:background .15s,color .15s;
+  }
+  .result__copy.copied{background:rgba(25,192,143,.18);color:var(--accent)}
+  .result__tip{margin-top:16px;font-size:12px;color:rgba(242,245,249,.4)}
+
+  /* 收款弹窗 */
+  .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px}
+  .modal__mask{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .modal__card{
+    position:relative;width:min(340px,100%);padding:18px 18px 16px;border-radius:22px;
+    background:#fff;color:#111;text-align:center;
+    box-shadow:0 30px 70px rgba(0,0,0,.5);
+    animation:pop .18s ease-out;
+  }
+  .qr{display:block;width:100%;border-radius:14px}
+  .qr-wrap{position:relative}
+  .save{
+    position:absolute;right:-6px;top:50%;transform:translateY(-50%);
+    height:36px;padding:0 14px;border:0;border-radius:18px;
+    background:#111;color:#fff;font-size:12px;font-weight:600;letter-spacing:.02em;
+    box-shadow:0 8px 22px rgba(0,0,0,.28);
+  }
+  .save:active{transform:translateY(-50%) scale(.96)}
+  .modal__hint{margin:12px 0 14px;font-size:13px;color:#666;line-height:1.5}
+  .modal__btns{display:flex;gap:10px}
+  .modal__btns button{
+    flex:1;height:44px;border:0;border-radius:22px;font-size:14px;font-weight:600;
+  }
+  .ghost{background:#f1f2f4;color:#111}
+  .primary{background:linear-gradient(160deg,#19c08f,#0d8f68);color:#fff}
+</style>
+</head>
+<body>
+
+<div class="bar-wrap" id="barWrap"><button class="bar" id="bar">真心</button></div>
+
+<div class="panel" id="panel" hidden>
+  <button class="entry" id="entry">获取信息</button>
+</div>
+
+<div class="result" id="result" hidden>
+  <div class="result__mask" id="resultMask"></div>
+  <div class="result__card">
+    <div class="result__status" id="resultStatus"></div>
+    <div class="result__row" id="resultRow" hidden>
+      <span class="result__code" id="resultCode"></span>
+      <button class="result__copy" id="resultCopy">复制</button>
+    </div>
+    <div class="result__tip" id="resultTip" hidden>点任意处关闭</div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal__mask" id="mask"></div>
+  <div class="modal__card">
+    <div class="qr-wrap">
+      <img class="qr" src="pay_qr.jpg" alt="收款码">
+      <button class="save" id="saveQr">保存图片</button>
+    </div>
+    <div class="modal__hint">付款后切回这个页面，卡密会自动显示</div>
+    <div class="modal__btns">
+      <button class="primary" id="openWx">打开微信</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const CONFIG = {
+  // 卡密池：付款后随机取一条
+  codes: [
+    'ios-nb-45hylop940ow',
+    'ios-nb-udje82638idm',
+  ],
+
+  // 从点「打开微信」开始，至少过这么久才检测（毫秒）
+  // 顾客真在微信里付款不会 20 秒内回来；回来太快就等够这段时间再走流程
+  minWait: 20000,
+
+  spin: 800,   // 转圈的时长
+  hold: 600,   // 「已检测到付款」停多久再出卡密
+};
+
+const $ = id => document.getElementById(id);
+const barWrap = $('barWrap'), bar = $('bar'), panel = $('panel'), entry = $('entry');
+const modal = $('modal'), mask = $('mask');
+const result = $('result'), resultMask = $('resultMask'),
+      resultStatus = $('resultStatus'), resultRow = $('resultRow'),
+      resultCode = $('resultCode'), resultCopy = $('resultCopy'),
+      resultTip = $('resultTip');
+
+let loading = false;
+let last = null;
+let awaitingReturn = false;
+let revealTimer = null;
+
+/* ---------- 位置：面板贴在状态栏上方，居中 ---------- */
+function placePanel() {
+  const r = barWrap.getBoundingClientRect();
+  const pw = panel.offsetWidth, ph = panel.offsetHeight;
+  let x = r.left + r.width / 2 - pw / 2;
+  x = Math.min(Math.max(12, x), innerWidth - pw - 12);
+  let y = r.top - ph - 12;
+  if (y < 12) y = Math.min(r.bottom + 12, innerHeight - ph - 12);
+  panel.style.left = x + 'px';
+  panel.style.top = y + 'px';
+}
+
+/* ---------- 复位 ---------- */
+function resetPanel() {
+  loading = false;
+  awaitingReturn = false;
+  clearTimeout(revealTimer);
+  result.hidden = true;
+  resultRow.hidden = true;
+  resultCode.textContent = '';
+  resultCopy.textContent = '复制';
+  resultCopy.classList.remove('copied');
+  resultTip.hidden = true;
+  resultStatus.classList.remove('ok');
+  entry.disabled = false;
+  entry.classList.remove('ok');
+  entry.textContent = '获取信息';
+  modal.hidden = true;
+}
+
+/* ---------- 开合 ---------- */
+function togglePanel(force) {
+  const open = force !== undefined ? force : panel.hidden;
+  if (!open) { panel.hidden = true; modal.hidden = true; return; }
+  resetPanel();
+  panel.hidden = false;
+  placePanel();
+}
+
+/* ---------- 中间状态栏：点一下先弹一下，再展开 ---------- */
+let bouncing = false;
+
+bar.addEventListener('click', () => {
+  if (bouncing) return;
+  bouncing = true;
+
+  bar.classList.remove('jelly');
+  void bar.offsetWidth;          // 重排一次，保证连点也能重播
+  bar.classList.add('jelly');
+
+  setTimeout(() => {
+    bar.classList.remove('jelly');
+    bouncing = false;
+  }, 520);
+
+  // 弹到一半的时候展开/收起
+  setTimeout(() => togglePanel(), 240);
+});
+
+/* ---------- 取码 ---------- */
+function pickCode() {
+  const pool = CONFIG.codes.filter(Boolean);
+  if (!pool.length) return '';
+  if (pool.length < 2) return pool[0];
+  let c;
+  do { c = pool[Math.floor(Math.random() * pool.length)]; } while (c === last);
+  last = c;
+  return c;
+}
+
+/* ---------- 保存收款码 ---------- */
+$('saveQr').addEventListener('click', async () => {
+  const src = 'pay_qr.jpg';
+
+  // 能调起系统分享就交给分享面板（iOS 里选“存储图像”就进相册）
+  try {
+    const blob = await (await fetch(src)).blob();
+    const file = new File([blob], '赞赏码.jpg', { type: blob.type || 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: '赞赏码' });
+      return;
+    }
+  } catch (e) {
+    // 取消或浏览器不支持，走下面的下载兜底
+  }
+
+  // 兜底：直接下载图片
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = '赞赏码.jpg';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
+
+/* ---------- 1. 点获取信息 → 弹收款码 ---------- */
+entry.addEventListener('click', () => {
+  if (loading) return;
+  modal.hidden = false;
+});
+
+/* ---------- 2. 打开微信：记一笔，等切回来 ---------- */
+let leftAt = 0;
+
+$('openWx').addEventListener('click', () => {
+  if (confirm('是否立即打开微信？')) {
+    leftAt = Date.now();
+    awaitingReturn = true;
+    location.href = 'weixin://';
+  }
+});
+
+/* ---------- 3. 从微信切回页面 = 视为已付款 → 检测 → 出码 ---------- */
+function revealCode() {
+  if (loading) return;
+  loading = true;
+
+  // 收起浮窗和收款弹窗，结果直接放屏幕中间
+  modal.hidden = true;
+  panel.hidden = true;
+
+  result.hidden = false;
+  resultStatus.classList.remove('ok');
+  resultStatus.innerHTML = '<span class="spinner"></span>正在检测…';
+  resultRow.hidden = true;
+  resultCopy.textContent = '复制';
+  resultCopy.classList.remove('copied');
+  resultTip.hidden = true;
+
+  // 第一步：转 0.8 秒
+  setTimeout(() => {
+    resultStatus.textContent = '已检测到付款';
+    resultStatus.classList.add('ok');
+
+    // 第二步：停一下再出卡密
+    setTimeout(() => {
+      resultCode.textContent = pickCode();
+      resultRow.hidden = false;
+      resultTip.hidden = false;
+      loading = false;
+    }, CONFIG.hold);
+  }, CONFIG.spin);
+}
+
+function checkReturn() {
+  if (document.hidden || !awaitingReturn) return;
+  awaitingReturn = false;
+
+  // 离开到回来不够 minWait 的话先别弹，等够时间再走检测流程
+  const wait = Math.max(0, CONFIG.minWait - (Date.now() - leftAt));
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(revealCode, wait);
+}
+
+document.addEventListener('visibilitychange', checkReturn);
+window.addEventListener('focus', checkReturn);
+window.addEventListener('pageshow', checkReturn);
+
+mask.addEventListener('click', () => { modal.hidden = true; });
+
+/* 点结果卡片外面关闭，下次点浮标重新开始 */
+resultMask.addEventListener('click', () => {
+  result.hidden = true;
+  resetPanel();
+});
+
+/* 复制卡密 */
+resultCopy.addEventListener('click', async () => {
+  const code = resultCode.textContent;
+  if (!code) return;
+
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    const t = document.createElement('textarea');
+    t.value = code;
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand('copy');
+    t.remove();
+  }
+
+  resultCopy.textContent = '已复制';
+  resultCopy.classList.add('copied');
+  setTimeout(() => {
+    resultCopy.textContent = '复制';
+    resultCopy.classList.remove('copied');
+  }, 1200);
+});
+
+addEventListener('resize', () => { if (!panel.hidden) placePanel(); });
+</script>
+</body>
+</html>
