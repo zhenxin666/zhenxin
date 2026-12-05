@@ -52,6 +52,42 @@
     .hero .row:nth-child(2) .ch{color:#ffd166;-webkit-text-fill-color:#ffd166}
   }
 
+  /* 开屏卡密锁 */
+  .lock{
+    position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;
+    background:rgba(6,10,14,.82);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  .lock__card{
+    width:min(340px,100%);padding:26px 22px 20px;border-radius:24px;
+    background:var(--panel);border:1px solid var(--line);text-align:center;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+    animation:pop .2s ease-out;
+  }
+  .lock__title{font-size:17px;font-weight:600;margin-bottom:16px;letter-spacing:.04em}
+  .lock__input{
+    width:100%;height:46px;padding:0 14px;border-radius:14px;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+    color:var(--ink);font:600 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    text-align:center;letter-spacing:.04em;
+  }
+  .lock__input:focus{outline:none;border-color:var(--accent)}
+  .lock__input::placeholder{color:rgba(242,245,249,.35);font-weight:400;letter-spacing:0}
+  .lock__btn{
+    margin-top:14px;width:100%;height:46px;border:0;border-radius:23px;
+    background:linear-gradient(160deg,#19c08f,#0d8f68);color:#fff;
+    font-size:15px;font-weight:600;letter-spacing:.04em;
+  }
+  .lock__err{margin-top:12px;min-height:18px;font-size:13px;color:#ff6b6b}
+  .lock.shake .lock__card{animation:shake .36s ease-in-out}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-9px)}
+    40%{transform:translateX(8px)}
+    60%{transform:translateX(-6px)}
+    80%{transform:translateX(4px)}
+  }
+
   /* 屏幕中间的状态栏 */
   .bar-wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;text-align:center}
   .bar{
@@ -162,6 +198,16 @@
 </head>
 <body>
 
+<div class="lock" id="lock">
+  <div class="lock__card">
+    <div class="lock__title">请输入卡密</div>
+    <input class="lock__input" id="lockInput" type="text" placeholder="卡密"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="lock__btn" id="lockBtn">确认</button>
+    <div class="lock__err" id="lockErr"></div>
+  </div>
+</div>
+
 <div class="hero" id="hero"></div>
 
 <div class="bar-wrap" id="barWrap">
@@ -245,6 +291,49 @@ let revealTimer = null;
     });
     hero.appendChild(row);
   });
+})();
+
+/* ---------- 开屏卡密锁 ---------- */
+const LOCK_KEYS = [
+  'ios-nb-45hylop940ow',
+  'ios-nb-udje82638idm',
+];
+const LOCK_STORE = 'zx_lock_ok';
+
+(function initLock() {
+  const lock = $('lock'), input = $('lockInput'), btn = $('lockBtn'), err = $('lockErr');
+
+  function unlock() {
+    localStorage.setItem(LOCK_STORE, '1');
+    err.textContent = '';
+    lock.hidden = true;
+  }
+
+  function fail(msg) {
+    err.textContent = msg;
+    lock.classList.remove('shake');
+    void lock.offsetWidth;
+    lock.classList.add('shake');
+  }
+
+  function submit() {
+    const v = input.value.trim().toLowerCase();
+    if (!v) { fail('请输入卡密'); return; }
+    if (LOCK_KEYS.some(k => k.toLowerCase() === v)) { unlock(); return; }
+    fail('卡密输入错误');
+    input.value = '';
+    input.focus();
+  }
+
+  btn.addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+
+  if (localStorage.getItem(LOCK_STORE) === '1') {
+    lock.hidden = true;
+  } else {
+    lock.hidden = false;
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 350);
+  }
 })();
 
 /* ---------- 位置：面板贴在状态栏上方，居中 ---------- */
