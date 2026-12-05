@@ -20,8 +20,40 @@
   }
   [hidden]{display:none!important}
 
+  /* 上半屏的大标题：两行、居中、会动 */
+  .hero{
+    position:fixed;top:0;left:0;right:0;height:50vh;z-index:5;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;padding:0 14px;pointer-events:none;text-align:center;
+  }
+  .hero .row{display:flex;justify-content:center;align-items:flex-end;gap:1px}
+  .hero .ch{
+    display:inline-block;font-family:inherit;font-weight:800;
+    line-height:1.08;letter-spacing:.01em;
+    background-image:linear-gradient(165deg,#a8ffe0 0%,#3fe0b0 45%,#12a97e 100%);
+    -webkit-background-clip:text;background-clip:text;
+    color:transparent;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 6px 20px rgba(25,192,143,.5));
+    animation:bob 2.6s ease-in-out infinite;
+    will-change:transform;
+  }
+  .hero .row:nth-child(2) .ch{
+    background-image:linear-gradient(165deg,#fff6b0 0%,#ffd166 45%,#f6a52f 100%);
+    filter:drop-shadow(0 6px 20px rgba(255,200,80,.45));
+  }
+  .row1 .ch{font-size:clamp(40px,16.5vw,72px)}
+  .row2 .ch{font-size:clamp(52px,22.5vw,98px)}
+  @keyframes bob{
+    0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}
+    50%{transform:translateY(-12px) rotate(2deg) scale(1.05)}
+  }
+  @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+    .hero .ch{color:#2ee0a8;-webkit-text-fill-color:#2ee0a8;background:none}
+    .hero .row:nth-child(2) .ch{color:#ffd166;-webkit-text-fill-color:#ffd166}
+  }
+
   /* 屏幕中间的状态栏 */
-  .bar-wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10}
+  .bar-wrap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;text-align:center}
   .bar{
     width:196px;height:56px;border:0;border-radius:28px;
     color:#fff;font:600 16px/1 inherit;letter-spacing:.06em;
@@ -130,7 +162,11 @@
 </head>
 <body>
 
-<div class="bar-wrap" id="barWrap"><button class="bar" id="bar">真心</button></div>
+<div class="hero" id="hero"></div>
+
+<div class="bar-wrap" id="barWrap">
+  <button class="bar" id="bar">真心</button>
+</div>
 
 <div class="panel" id="panel" hidden>
   <button class="entry" id="entry">获取信息</button>
@@ -192,6 +228,24 @@ let loading = false;
 let last = null;
 let awaitingReturn = false;
 let revealTimer = null;
+
+/* ---------- 标题：逐字错开弹跳 ---------- */
+(function buildHero() {
+  const hero = $('hero');
+  [['row1', '真心数据号'], ['row2', '生成器']].forEach(([cls, text], li) => {
+    const row = document.createElement('div');
+    row.className = 'row ' + cls;
+    [...text].forEach((ch, i) => {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = ch;
+      s.style.animationDelay = (i * 0.13 + li * 0.07).toFixed(2) + 's';
+      s.style.animationDuration = (2.4 + i * 0.09).toFixed(2) + 's';
+      row.appendChild(s);
+    });
+    hero.appendChild(row);
+  });
+})();
 
 /* ---------- 位置：面板贴在状态栏上方，居中 ---------- */
 function placePanel() {
