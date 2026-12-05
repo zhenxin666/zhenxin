@@ -79,6 +79,7 @@
     font-size:15px;font-weight:600;letter-spacing:.04em;
   }
   .lock__err{margin-top:12px;min-height:18px;font-size:13px;color:#ff6b6b}
+  .lock__err.hint{color:rgba(242,245,249,.45)}
   .lock.shake .lock__card{animation:shake .36s ease-in-out}
   @keyframes shake{
     0%,100%{transform:translateX(0)}
@@ -303,14 +304,18 @@ const LOCK_STORE = 'zx_lock_ok';
 (function initLock() {
   const lock = $('lock'), input = $('lockInput'), btn = $('lockBtn'), err = $('lockErr');
 
+  const isBound = () => localStorage.getItem(LOCK_STORE) === '1';
+
   function unlock() {
     localStorage.setItem(LOCK_STORE, '1');
     err.textContent = '';
+    err.classList.remove('hint');
     lock.hidden = true;
   }
 
   function fail(msg) {
     err.textContent = msg;
+    err.classList.remove('hint');
     lock.classList.remove('shake');
     void lock.offsetWidth;
     lock.classList.add('shake');
@@ -318,8 +323,12 @@ const LOCK_STORE = 'zx_lock_ok';
 
   function submit() {
     const v = input.value.trim().toLowerCase();
+
+    // 本机已授权过：什么都不填，点确认直接进
+    if (!v && isBound()) { unlock(); return; }
     if (!v) { fail('请输入卡密'); return; }
     if (LOCK_KEYS.some(k => k.toLowerCase() === v)) { unlock(); return; }
+
     fail('卡密输入错误');
     input.value = '';
     input.focus();
@@ -328,12 +337,13 @@ const LOCK_STORE = 'zx_lock_ok';
   btn.addEventListener('click', submit);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
 
-  if (localStorage.getItem(LOCK_STORE) === '1') {
-    lock.hidden = true;
-  } else {
-    lock.hidden = false;
-    setTimeout(() => { try { input.focus(); } catch (e) {} }, 350);
+  // 每次打开都先出锁；绑定过的机器提示一下可以直接进
+  lock.hidden = false;
+  if (isBound()) {
+    err.textContent = '本机已授权，直接点确认进入';
+    err.classList.add('hint');
   }
+  setTimeout(() => { try { input.focus(); } catch (e) {} }, 350);
 })();
 
 /* ---------- 位置：面板贴在状态栏上方，居中 ---------- */
